@@ -112,7 +112,7 @@ export default function MyPageEditPage({ profile }) {
           프로필 수정
         </h1>
         {!profile.english_name && (
-          <p className="mt-3 text-sm text-status-error-text">영문 이름이 필수 항목으로 추가되었습니다. 영문 이름을 입력하고 저장해 주세요.</p>
+          <p className="mt-3 text-sm text-text-secondary">영문 이름을 입력하고 저장하면 바로 이용할 수 있습니다.</p>
         )}
       </div>
 
@@ -197,6 +197,7 @@ export default function MyPageEditPage({ profile }) {
             className="min-h-11 w-full rounded-lg border border-border-default bg-white px-3 text-text-primary placeholder:text-text-tertiary"
             name="english_name"
             required
+            autoFocus={!profile.english_name}
             value={form.english_name}
             onChange={updateField}
             placeholder="Hong, Gil Dong"
