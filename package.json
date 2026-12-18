@@ -5,11 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode localdb",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "test": "vitest run src",
+    "test:db": "supabase test db",
+    "test:e2e": "supabase db reset && playwright test",
+    "preview": "vite preview",
+    "db:start": "supabase start -x logflare,vector,imgproxy,supavisor",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:diff": "supabase db diff --schema public,private -f",
+    "db:check": "node scripts/db-check-schemas.mjs",
+    "db:backup": "node scripts/db-backup.mjs",
+    "db:restore-local": "node scripts/db-restore-local.mjs"
   },
   "dependencies": {
+    "@sentry/react": "^11.28.0",
     "@supabase/supabase-js": "^2.106.1",
     "@tailwindcss/vite": "^4.3.0",
     "@tanstack/react-query": "^5.100.14",
@@ -29,6 +41,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
@@ -39,6 +52,7 @@
     "supabase": "^2.101.0",
     "vite": "^8.0.12",
     "vite-plugin-pwa": "^1.3.0",
+    "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
   }
 }

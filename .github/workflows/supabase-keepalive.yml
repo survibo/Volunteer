@@ -20,4 +20,5 @@ jobs:
             echo "✅ Keep-alive 성공"
           else
             echo "⚠️ 응답 코드 확인 필요: $STATUS"
+            exit 1
           fi

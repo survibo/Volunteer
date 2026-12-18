@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint · unit · build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npx vite build --mode localdb
+
+  db-e2e:
+    name: database · e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.101.0
+      - name: 운영과 같은 Postgres 버전 사용
+        run: mkdir -p supabase/.temp && echo "17.6.1.121" > supabase/.temp/postgres-version
+      # 마이그레이션이 빈 DB에 처음부터 적용되는지 여기서 검증된다.
+      - run: npm run db:start
+      - name: 권한 테스트 (pgTAP)
+        run: supabase test db
+      - name: 스키마 파일과 마이그레이션 일치 확인
+        run: npm run db:check
+      - name: Supabase 보안 점검
+        run: supabase db advisors --local --type security --fail-on error
+      - run: npx playwright install --with-deps chromium
+      - name: 화면 테스트 (Playwright)
+        run: npx playwright test
+      - name: DB 로그 (실패 시)
+        if: failure()
+        run: docker logs --tail 80 supabase_db_volunteer
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
