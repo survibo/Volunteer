@@ -5,6 +5,9 @@ import { signOut, withdrawCurrentUser } from "../../lib/auth";
 import { deleteCurrentPushSubscription } from "../../lib/pushNotifications";
 import { downloadMemberCert } from "../../lib/pdfCert";
 import UserAvatar from "../../components/UserAvatar";
+import InstallSteps from "../../components/InstallSteps";
+import { useInstallMode } from "../../hooks/useInstallMode";
+import { promptInstall } from "../../lib/installPrompt";
 
 function formatDate(iso) {
   if (!iso) return "-";
@@ -24,6 +27,8 @@ export default function MyPage({ profile }) {
   const [showWithdrawFinalModal, setShowWithdrawFinalModal] = useState(false);
   const [withdrawConfirmText, setWithdrawConfirmText] = useState("");
   const [showUpdateModal, setShowUpdateModal] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const installMode = useInstallMode();
   const [applyingUpdate, setApplyingUpdate] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
@@ -167,6 +172,19 @@ export default function MyPage({ profile }) {
           >
             로그아웃
           </button>
+          {installMode !== "none" && (
+            <button
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-border-default bg-surface-base px-5 font-semibold text-text-primary hover:bg-surface-subtle"
+              type="button"
+              onClick={() =>
+                installMode === "native"
+                  ? promptInstall()
+                  : setShowInstallModal(true)
+              }
+            >
+              앱 설치
+            </button>
+          )}
           <button
             className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-border-default bg-surface-base px-5 text-xs text-text-tertiary hover:bg-surface-subtle"
             type="button"
@@ -217,6 +235,32 @@ export default function MyPage({ profile }) {
         </div>
       )}
 
+      {showInstallModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setShowInstallModal(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl bg-surface-base p-5 shadow-lg sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-lg font-bold text-text-primary">
+              홈 화면에 앱 설치하기
+            </h2>
+            <p className="mb-4 mt-1 text-sm text-text-secondary">
+              설치하면 홈 화면에서 바로 열고 알림도 받을 수 있어요.
+            </p>
+            <InstallSteps />
+            <button
+              className="mt-5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl border border-border-default bg-white px-5 font-medium text-text-primary hover:bg-surface-subtle"
+              type="button"
+              onClick={() => setShowInstallModal(false)}
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+      )}
       {showUpdateModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
