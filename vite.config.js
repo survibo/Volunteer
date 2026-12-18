@@ -55,8 +55,10 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest}"],
       },
+      // 개발 서버에서는 서비스워커를 끈다(옛 화면이 캐시에 남아 헷갈린다).
+      // 푸시·설치를 시험할 때만 `npm run dev -- --sw`로 켠다.
       devOptions: {
-        enabled: true,
+        enabled: process.env.VITE_DEV_SW === "true",
         type: "module",
       },
     }),

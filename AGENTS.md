@@ -80,7 +80,8 @@ For multi-step tasks, state a brief plan:
 
 ## 개발·검증 절차
 
-- 로컬 개발: `npm run db:start` 후 `npm run dev:local` (로컬 DB + 테스트 계정 로그인 버튼). `npm run dev`는 운영 DB를 보므로 화면 확인용으로만 쓴다.
+- 로컬 개발: `npm run dev` (로컬 DB가 꺼져 있으면 켜고, 로컬 DB + 테스트 계정 로그인 버튼으로 연다). 서비스워커는 꺼져 있으며 푸시·설치를 시험할 때만 `npm run dev -- --sw`.
+- `npm run dev:prod`는 운영 DB를 보므로 화면 확인용으로만 쓴다(화면 왼쪽 아래에 '운영 DB 연결됨' 표시).
 - 변경 후 확인: `npm run lint`, `npm test`(단위), `npm run test:db`(DB 권한), `npm run test:e2e`(화면, 로컬 DB를 초기화함).
 - `main`에는 직접 푸시하지 않는다. 브랜치 → PR → CI 통과 → 머지.
 - 새 테이블·RPC·정책을 추가하면 `supabase/tests/database/permissions.test.sql`에 권한 테스트를 같이 추가한다.

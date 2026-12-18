@@ -119,6 +119,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <AddToHomeScreen />
+      {import.meta.env.DEV && !import.meta.env.VITE_SUPABASE_URL.includes('127.0.0.1') && (
+        <div className="pointer-events-none fixed bottom-2 left-2 z-50 rounded bg-red-600 px-2 py-1 text-[11px] font-bold text-white">
+          운영 DB 연결됨
+        </div>
+      )}
       <Suspense fallback={<TopLoadingBar />}>
         <Routes>
         <Route
