@@ -69,6 +69,14 @@ GRANT ALL ON FUNCTION "public"."set_user_chip"("target_user_id" "uuid", "color" 
 REVOKE ALL ON FUNCTION "public"."save_push_subscription"("p_endpoint" "text", "p_token" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."save_push_subscription"("p_endpoint" "text", "p_token" "jsonb") TO "authenticated";
 
+REVOKE ALL ON FUNCTION "private"."activity_push_recipients"("p_kind" "text", "p_activity_id" "uuid", "p_audience" "text") FROM PUBLIC;
+
+REVOKE ALL ON FUNCTION "public"."get_activity_push_status"("p_kind" "text", "p_activity_id" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."get_activity_push_status"("p_kind" "text", "p_activity_id" "uuid") TO "authenticated";
+
+REVOKE ALL ON FUNCTION "public"."send_activity_push"("p_kind" "text", "p_activity_id" "uuid", "p_audience" "text", "p_message" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."send_activity_push"("p_kind" "text", "p_activity_id" "uuid", "p_audience" "text", "p_message" "text") TO "authenticated";
+
 REVOKE ALL ON FUNCTION "public"."set_user_memo"("target_user_id" "uuid", "memo_text" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."set_user_memo"("target_user_id" "uuid", "memo_text" "text") TO "authenticated";
 

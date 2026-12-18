@@ -14,6 +14,7 @@ import { getImageUrl, parseImagePaths } from "../../lib/storageApi";
 import ImageWithFallback from "../../components/ImageWithFallback";
 import ImageViewer from "../../components/ImageViewer";
 import TopLoadingBar from "../../components/TopLoadingBar";
+import ActivityPushButton from "../../components/ActivityPushButton";
 import { deadlineDdayText, formatDate, formatDateTime } from "../../lib/dateUtils";
 
 const statusLabel = {
@@ -155,6 +156,7 @@ export default function ActivityDetailPage({ table, profile }) {
               <LinkIcon size={16} />
               {linkCopied ? "복사됨" : "링크"}
             </button>
+            <ActivityPushButton kind={kind} activity={activity} />
           </div>
         )}
       </div>
@@ -189,60 +191,60 @@ export default function ActivityDetailPage({ table, profile }) {
       <dl className="grid gap-4 rounded-xl border border-border-default bg-surface-base p-6">
         {activity.description && (
           <div className="grid gap-1">
-            <dt className="text-xs font-semibold text-text-secondary">설명</dt>
-            <dd className="m-0 whitespace-pre-wrap text-sm text-text-primary">
+            <dt className="text-sm font-semibold text-text-secondary">설명</dt>
+            <dd className="m-0 whitespace-pre-wrap text-[17px] leading-relaxed text-text-primary">
               {activity.description}
             </dd>
           </div>
         )}
         <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[112px_1fr] md:items-center">
-          <dt className="text-xs font-semibold text-text-secondary">장소</dt>
-          <dd className="m-0 text-sm text-text-primary">{activity.location}</dd>
+          <dt className="text-sm font-semibold text-text-secondary">장소</dt>
+          <dd className="m-0 text-base text-text-primary">{activity.location}</dd>
         </div>
         <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[112px_1fr] md:items-center">
-          <dt className="text-xs font-semibold text-text-secondary">
+          <dt className="text-sm font-semibold text-text-secondary">
             {cfg.label} 시작일
           </dt>
-          <dd className="m-0 text-sm text-text-primary">
+          <dd className="m-0 text-base text-text-primary">
             {formatDate(activity.starts_at)}
           </dd>
         </div>
         <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[112px_1fr] md:items-center">
-          <dt className="text-xs font-semibold text-text-secondary">
+          <dt className="text-sm font-semibold text-text-secondary">
             {cfg.label} 종료일
           </dt>
-          <dd className="m-0 text-sm text-text-primary">
+          <dd className="m-0 text-base text-text-primary">
             {formatDate(activity.ends_at)}
           </dd>
         </div>
         <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[112px_1fr] md:items-center">
-          <dt className="text-xs font-semibold text-text-secondary">
+          <dt className="text-sm font-semibold text-text-secondary">
             신청 마감일
           </dt>
-          <dd className="m-0 flex flex-wrap items-center gap-2 text-sm text-text-primary">
+          <dd className="m-0 flex flex-wrap items-center gap-2 text-base text-text-primary">
             <span>{formatDateTime(activity.application_deadline)}</span>
-            <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+            <span className="rounded-md bg-red-50 px-2 py-0.5 text-sm font-semibold text-red-700">
               {deadlineDdayText(activity.application_deadline, now)}
             </span>
           </dd>
         </div>
         <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[112px_1fr] md:items-center">
-          <dt className="text-xs font-semibold text-text-secondary">정원</dt>
-          <dd className="m-0 text-sm text-text-primary">
+          <dt className="text-sm font-semibold text-text-secondary">정원</dt>
+          <dd className="m-0 text-base text-text-primary">
             {activity.capacity}명
           </dd>
         </div>
       </dl>
 
       {errorMessage && (
-        <p className="text-sm leading-normal text-status-error-text">
+        <p className="text-base leading-normal text-status-error-text">
           {errorMessage}
         </p>
       )}
 
       {application && !myCancelledApp ? (
         <div className="rounded-xl border border-border-default bg-surface-base p-6">
-          <p className="text-sm text-text-secondary">
+          <p className="text-base text-text-secondary">
             신청 상태:{" "}
             <span className="font-semibold text-text-primary">
               {statusLabel[application?.status]}
@@ -274,7 +276,7 @@ export default function ActivityDetailPage({ table, profile }) {
         profile ? (
           <div className="grid gap-3">
             {activity?.require_application_note && (
-              <label className="grid gap-2 text-xs font-semibold text-text-secondary">
+              <label className="grid gap-2 text-sm font-semibold text-text-secondary">
                 {applicationNotePrompt.label}
                 {applicationNotePrompt.description && (
                   <span className="whitespace-pre-wrap font-normal leading-snug text-text-secondary">
