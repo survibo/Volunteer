@@ -2,7 +2,7 @@
 -- seed.sql의 테스트 계정(…0a 관리자, …0b 회원, …0c 대기)을 사용한다.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(28);
 
 create function pg_temp.login(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
@@ -90,6 +90,20 @@ select is(
   (select count(*) from public.notifications
    where user_id = '00000000-0000-0000-0000-00000000000b' and type = 'application_accepted'),
   1::bigint, '수락하면 신청자에게 알림이 만들어진다 (트리거는 권한 회수 후에도 동작)');
+
+-- ── 푸시: 알림이 여러 건 생겨도 요청은 묶어서 보낸다 ─────────────────────
+-- 회원 전체 알림에서 알림 수만큼 요청이 나가 대부분 시간 초과로 실패한 적이 있다.
+insert into public.push_config (key, value) values ('send_push_url', 'http://localhost:9/send-push')
+on conflict (key) do update set value = excluded.value;
+insert into public.device_tokens (user_id, endpoint, token, platform) values
+  ('00000000-0000-0000-0000-00000000000a', 'https://push.invalid/a', '{}', 'web'),
+  ('00000000-0000-0000-0000-00000000000b', 'https://push.invalid/b', '{}', 'web');
+delete from net.http_request_queue;
+insert into public.notifications (user_id, type, title)
+select id, 'new_activity', '묶음 발송 확인' from public.users;
+select is(
+  (select array_agg(jsonb_array_length(convert_from(body, 'utf8')::jsonb -> 'notifications')) from net.http_request_queue),
+  array[2], '푸시: 기기를 등록한 회원의 알림만 요청 하나로 묶인다');
 
 select * from finish();
 rollback;

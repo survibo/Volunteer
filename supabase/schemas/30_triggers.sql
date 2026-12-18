@@ -24,7 +24,7 @@ CREATE OR REPLACE TRIGGER "trg_education_created_notify" AFTER INSERT ON "public
 
 CREATE OR REPLACE TRIGGER "trg_member_approved_notify" AFTER UPDATE OF "role" ON "public"."users" FOR EACH ROW WHEN ((("new"."role" = 'member'::"public"."user_role") AND ("old"."role" IS DISTINCT FROM 'member'::"public"."user_role"))) EXECUTE FUNCTION "public"."on_member_approved"();
 
-CREATE OR REPLACE TRIGGER "trg_notifications_send_push" AFTER INSERT ON "public"."notifications" FOR EACH ROW EXECUTE FUNCTION "public"."invoke_send_push"();
+CREATE OR REPLACE TRIGGER "trg_notifications_send_push" AFTER INSERT ON "public"."notifications" REFERENCING NEW TABLE AS "inserted" FOR EACH STATEMENT EXECUTE FUNCTION "public"."invoke_send_push"();
 
 CREATE OR REPLACE TRIGGER "trg_user_registered_notify" AFTER INSERT ON "public"."users" FOR EACH ROW WHEN (("new"."role" = 'pending'::"public"."user_role")) EXECUTE FUNCTION "public"."on_user_registered"();
 
