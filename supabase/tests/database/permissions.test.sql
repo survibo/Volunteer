@@ -2,7 +2,7 @@
 -- seed.sql의 테스트 계정(…0a 관리자, …0b 회원, …0c 대기)을 사용한다.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 create function pg_temp.login(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
@@ -22,7 +22,7 @@ select bag_eq(
   $$ select p.proname::text from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array['approve_member', 'cancel_member_approval', 'cancel_own_education_application',
         'cancel_own_volunteer_application', 'cancel_registration', 'decide_education_application',
-        'decide_volunteer_application', 'grant_admin', 'set_user_chip', 'set_user_memo',
+        'decide_volunteer_application', 'grant_admin', 'save_push_subscription', 'set_user_chip', 'set_user_memo',
         'update_own_profile', 'withdraw_current_user'],
   '로그인 사용자가 호출할 수 있는 함수는 허용 목록과 정확히 같다 (새 RPC를 추가하면 이 목록도 고친다)');
 
@@ -104,6 +104,21 @@ select id, 'new_activity', '묶음 발송 확인' from public.users;
 select is(
   (select array_agg(jsonb_array_length(convert_from(body, 'utf8')::jsonb -> 'notifications')) from net.http_request_queue),
   array[2], '푸시: 기기를 등록한 회원의 알림만 요청 하나로 묶인다');
+
+-- ── 푸시: 한 기기는 한 회원에게만 등록된다 ──────────────────────────────
+delete from public.device_tokens;
+select pg_temp.login('00000000-0000-0000-0000-00000000000a');
+select lives_ok(
+  $$ select public.save_push_subscription('https://push.invalid/shared', '{"keys":{}}') $$,
+  '회원: 자기 기기를 푸시 대상으로 등록할 수 있다');
+reset role;
+select pg_temp.login('00000000-0000-0000-0000-00000000000b');
+select public.save_push_subscription('https://push.invalid/shared', '{"keys":{}}');
+reset role;
+select is(
+  (select array_agg(user_id::text) from public.device_tokens where endpoint = 'https://push.invalid/shared'),
+  array['00000000-0000-0000-0000-00000000000b'],
+  '푸시: 같은 기기에 다른 회원이 로그인하면 이전 회원의 등록은 지워진다');
 
 select * from finish();
 rollback;

@@ -72,13 +72,15 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      const matchingClient = windowClients.find(
-        (client) => client.url === urlToOpen && 'focus' in client,
-      )
-      if (matchingClient) {
-        return matchingClient.focus()
-      }
-      return self.clients.openWindow(urlToOpen)
+      // 이미 열려 있는 앱 창이 있으면 새 창을 띄우지 않고 그 창을 해당 화면으로 옮긴다.
+      const client =
+        windowClients.find((c) => c.url === urlToOpen) ?? windowClients[0]
+      if (!client) return self.clients.openWindow(urlToOpen)
+      if (client.url === urlToOpen) return client.focus()
+      return client
+        .navigate(urlToOpen)
+        .then((navigated) => (navigated ?? client).focus())
+        .catch(() => self.clients.openWindow(urlToOpen))
     }),
   )
 })

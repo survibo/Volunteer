@@ -271,41 +271,52 @@ begin
   v_target := date_trunc('hour', now()) + make_time(0, 0, 0) + (p_hours || ' hours')::interval;
 
   for r in
-    select id, title, 'volunteer' as kind from public.volunteer_activities
-    where application_deadline > now()
-      and application_deadline <= v_target + interval '1 hour'
-      and application_deadline > v_target - interval '1 hour'
+    select va.id, va.title, 'volunteer' as kind from public.volunteer_activities va
+    where va.application_deadline > now()
+      and va.application_deadline <= v_target + interval '1 hour'
+      and va.application_deadline > v_target - interval '1 hour'
       and not exists (
-        select 1 from public.notifications
-        where type = 'deadline_approaching'
-          and data->>'activity_id' = id::text
-          and data->>'hours' = p_hours::text
+        select 1 from public.notifications n
+        where n.type = 'deadline_approaching'
+          and n.data->>'activity_id' = va.id::text
+          and n.data->>'hours' = p_hours::text
       )
     union all
-    select id, title, 'education' as kind from public.educations
-    where application_deadline > now()
-      and application_deadline <= v_target + interval '1 hour'
-      and application_deadline > v_target - interval '1 hour'
+    select va.id, va.title, 'education' as kind from public.educations va
+    where va.application_deadline > now()
+      and va.application_deadline <= v_target + interval '1 hour'
+      and va.application_deadline > v_target - interval '1 hour'
       and not exists (
-        select 1 from public.notifications
-        where type = 'deadline_approaching'
-          and data->>'activity_id' = id::text
-          and data->>'hours' = p_hours::text
+        select 1 from public.notifications n
+        where n.type = 'deadline_approaching'
+          and n.data->>'activity_id' = va.id::text
+          and n.data->>'hours' = p_hours::text
       )
   loop
-    perform public.notify_all_members(
+    -- 정회원·관리자 중 아직 신청하지 않은 사람에게만 알린다(취소한 신청은 미신청으로 본다).
+    insert into public.notifications (user_id, type, title, body, data)
+    select
+      u.id,
       'deadline_approaching',
-      '마감이 ' || p_hours || '시간 남았습니다',
-      '"' || r.title || '" ' || case when r.kind = 'volunteer' then '봉사활동' else '교육' end || '의 신청 마감이 ' || p_hours || '시간 남았습니다.',
+      '신청 마감이 ' || p_hours || '시간 남았습니다',
+      '"' || r.title || '" ' || case when r.kind = 'volunteer' then '봉사활동' else '교육' end || ' 신청이 곧 마감됩니다.',
       jsonb_build_object('activity_id', r.id, 'kind', r.kind, 'hours', p_hours)
-    );
-
-    perform public.notify_all_admins(
-      'deadline_approaching',
-      '마감이 ' || p_hours || '시간 남았습니다',
-      '"' || r.title || '" ' || case when r.kind = 'volunteer' then '봉사활동' else '교육' end || '의 신청 마감이 ' || p_hours || '시간 남았습니다.',
-      jsonb_build_object('activity_id', r.id, 'kind', r.kind, 'hours', p_hours)
-    );
+    from public.users u
+    where u.role in ('member', 'admin')
+      and not exists (
+        select 1 from public.volunteer_applications a
+        where r.kind = 'volunteer'
+          and a.volunteer_activity_id = r.id
+          and a.user_id = u.id
+          and a.status <> 'cancelled'
+      )
+      and not exists (
+        select 1 from public.education_applications a
+        where r.kind = 'education'
+          and a.education_id = r.id
+          and a.user_id = u.id
+          and a.status <> 'cancelled'
+      );
   end loop;
 end;
 $$;

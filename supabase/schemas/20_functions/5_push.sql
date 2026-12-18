@@ -62,3 +62,35 @@ $$;
 
 
 ALTER FUNCTION "public"."invoke_send_push"() OWNER TO "postgres";
+
+-- 현재 기기의 푸시 구독을 로그인한 회원 앞으로 등록한다.
+-- 한 기기(endpoint)는 한 회원에게만 속한다. 같은 기기에 다른 회원의 등록이 남아 있으면 지워서,
+-- 기기를 같이 쓰는 경우에 남의 알림이 오지 않게 한다.
+CREATE OR REPLACE FUNCTION "public"."save_push_subscription"("p_endpoint" "text", "p_token" "jsonb") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public', 'extensions', 'pg_temp'
+    AS $$
+declare
+  v_user_id uuid := auth.uid();
+begin
+  if v_user_id is null then
+    raise exception 'authentication required' using errcode = '42501';
+  end if;
+
+  if coalesce(p_endpoint, '') !~ '^https://' or p_token is null then
+    raise exception 'invalid push subscription' using errcode = '22023';
+  end if;
+
+  delete from public.device_tokens
+  where endpoint = p_endpoint
+    and user_id <> v_user_id;
+
+  insert into public.device_tokens (user_id, endpoint, token, platform)
+  values (v_user_id, p_endpoint, p_token, 'web')
+  on conflict (user_id, endpoint)
+  do update set token = excluded.token, updated_at = now();
+end;
+$$;
+
+
+ALTER FUNCTION "public"."save_push_subscription"("p_endpoint" "text", "p_token" "jsonb") OWNER TO "postgres";

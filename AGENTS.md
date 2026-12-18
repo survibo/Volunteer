@@ -66,7 +66,7 @@ For multi-step tasks, state a brief plan:
 - 스키마는 선언형으로 관리한다. `supabase/schemas/`가 "원하는 최종 상태"이고, `supabase/migrations/`는 거기서 생성한 적용 이력이다. 기존 마이그레이션 파일은 수정하지 않는다.
 - 스키마를 바꾸는 순서: `npm run db:start` → `supabase/schemas/`의 해당 파일 수정 → `npm run db:diff -- <이름>`으로 마이그레이션 생성 → **생성된 SQL을 읽고 검토** → `npm run db:reset` → `npm run test:db`.
 - **함수 실행 권한(`grant/revoke execute`)은 diff가 감지하지 못한다(확인됨).** 함수를 추가하거나 권한을 바꾸면 `50_grants.sql`을 고치는 것과 별개로 같은 문장을 마이그레이션에 직접 쓰고, `permissions.test.sql`의 허용 목록을 갱신한다. 테이블 권한은 diff가 잡는다.
-- diff가 잡지 못하는 것은 `npx supabase migration new <이름>`으로 직접 쓴다: 데이터 변경(insert/update/delete), `storage` 스키마(버킷·정책), 스키마 단위 권한, 기본 권한(default privileges), publication. 컬럼 이름 변경은 diff가 삭제 후 추가로 만들어 데이터를 지우므로 직접 `rename`으로 고쳐 쓴다.
+- diff가 잡지 못하는 것은 `npx supabase migration new <이름>`으로 직접 쓴다: 데이터 변경(insert/update/delete), `storage` 스키마(버킷·정책), 스키마 단위 권한, 기본 권한(default privileges), publication, 확장(extension)과 예약 작업(`cron.schedule`). 컬럼 이름 변경은 diff가 삭제 후 추가로 만들어 데이터를 지우므로 직접 `rename`으로 고쳐 쓴다.
 - 스키마 파일 구성 (필요한 파일만 읽으면 된다):
   - `00_setup.sql` 확장·enum·기본 권한
   - `10_tables/` 테이블·제약·인덱스 — `1_members` `2_activities` `3_applications` `4_notifications` `5_push`

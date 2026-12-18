@@ -66,6 +66,9 @@ REVOKE ALL ON FUNCTION "public"."set_updated_at"() FROM PUBLIC;
 REVOKE ALL ON FUNCTION "public"."set_user_chip"("target_user_id" "uuid", "color" "text", "label" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."set_user_chip"("target_user_id" "uuid", "color" "text", "label" "text") TO "authenticated";
 
+REVOKE ALL ON FUNCTION "public"."save_push_subscription"("p_endpoint" "text", "p_token" "jsonb") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."save_push_subscription"("p_endpoint" "text", "p_token" "jsonb") TO "authenticated";
+
 REVOKE ALL ON FUNCTION "public"."set_user_memo"("target_user_id" "uuid", "memo_text" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."set_user_memo"("target_user_id" "uuid", "memo_text" "text") TO "authenticated";
 

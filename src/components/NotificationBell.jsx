@@ -4,6 +4,7 @@ import { Bell, BellOff, BellRing, Check } from 'lucide-react'
 import { useNotifications, useMarkAsRead, useMarkAllAsRead } from '../hooks/useNotifications'
 import { usePushNotifications } from '../hooks/usePushNotifications'
 import { getNotificationLink } from '../lib/notificationLinks'
+import { needsInstallForPush } from '../lib/pushNotifications'
 
 export default function NotificationBell({ userId }) {
   const [open, setOpen] = useState(false)
@@ -121,7 +122,16 @@ function PushNotificationControl({ pushNotifications }) {
   const denied = permission === 'denied'
 
   if (supportError) {
-    return null
+    if (!needsInstallForPush()) return null
+
+    return (
+      <div className="border-b border-border-default bg-surface-subtle px-4 py-3">
+        <p className="text-xs font-semibold text-text-primary">푸시 알림을 받으려면</p>
+        <p className="mt-0.5 text-[11px] leading-snug text-text-tertiary">
+          Safari 공유 버튼에서 &lsquo;홈 화면에 추가&rsquo;로 설치한 뒤, 설치된 앱에서 알림을 켜 주세요.
+        </p>
+      </div>
+    )
   }
 
   return (

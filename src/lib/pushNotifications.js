@@ -10,6 +10,16 @@ export function getPushSupportError() {
   return null
 }
 
+// 아이폰·아이패드는 홈 화면에 설치한 앱에서만 푸시를 받을 수 있다.
+export function needsInstallForPush() {
+  const isIOS =
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+  return isIOS && !isStandalone
+}
+
 export function getNotificationPermission() {
   if (!('Notification' in window)) return 'unsupported'
   return Notification.permission
@@ -23,7 +33,7 @@ export async function getCurrentPushSubscription() {
   return registration.pushManager.getSubscription()
 }
 
-export async function saveCurrentPushSubscription(userId) {
+export async function saveCurrentPushSubscription() {
   const supportError = getPushSupportError()
   if (supportError) throw new Error(supportError)
   const vapidPublicKey = await getVapidPublicKey()
@@ -42,20 +52,19 @@ export async function saveCurrentPushSubscription(userId) {
     (await registration.pushManager.getSubscription()) ??
     (await subscribeToPush(registration, vapidPublicKey))
 
-  const { error } = await supabase.from('device_tokens').upsert(
-    {
-      user_id: userId,
-      endpoint: subscription.endpoint,
-      token: subscription.toJSON(),
-      platform: 'web',
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'user_id,endpoint' },
-  )
-
-  if (error) throw error
+  await registerPushSubscription(subscription)
 
   return subscription
+}
+
+// 이 기기의 구독을 로그인한 회원 앞으로 서버에 등록한다.
+export async function registerPushSubscription(subscription) {
+  const { error } = await supabase.rpc('save_push_subscription', {
+    p_endpoint: subscription.endpoint,
+    p_token: subscription.toJSON(),
+  })
+
+  if (error) throw error
 }
 
 async function getVapidPublicKey() {
