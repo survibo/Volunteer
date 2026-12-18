@@ -33,6 +33,13 @@ Deno.serve(async (req) => {
   });
 
   const config = await getPushConfig(supabase);
+
+  // DB 트리거(invoke_send_push)만 호출할 수 있도록 공유 비밀을 확인한다.
+  const secret = req.headers.get("x-push-secret");
+  if (!config.send_push_secret || secret !== config.send_push_secret) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
   if (!config.vapid_public_key || !config.vapid_private_key) {
     return json({ error: "Missing VAPID config" }, 500);
   }
@@ -203,7 +210,12 @@ async function getPushConfig(supabase: ReturnType<typeof createClient>) {
   const { data, error } = await supabase
     .from("push_config")
     .select("key, value")
-    .in("key", ["vapid_public_key", "vapid_private_key", "vapid_subject"]);
+    .in("key", [
+      "vapid_public_key",
+      "vapid_private_key",
+      "vapid_subject",
+      "send_push_secret",
+    ]);
 
   if (error) throw error;
 
@@ -213,6 +225,7 @@ async function getPushConfig(supabase: ReturnType<typeof createClient>) {
     vapid_public_key?: string;
     vapid_private_key?: string;
     vapid_subject?: string;
+    send_push_secret?: string;
   };
 }
 

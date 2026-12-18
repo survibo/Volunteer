@@ -26,6 +26,7 @@ dist-ssr
 
 .env
 .env.*
-schema.sql
-*.sql
+!.env.localdb
 supabase/.temp/
+test-results
+playwright-report

@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { signInWithOAuth } from "../../lib/auth";
+import { supabase } from "../../lib/supabase";
+
+// 로컬 Docker DB 전용 로그인(npm run dev:local). 운영 빌드에는 포함되지 않는다.
+const DEV_LOGIN =
+  import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN === "true";
+const DEV_ACCOUNTS = [
+  { label: "관리자", email: "admin@local.test" },
+  { label: "정회원", email: "member@local.test" },
+  { label: "대기회원", email: "pending@local.test" },
+];
 
 export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState("");
@@ -18,6 +28,18 @@ export default function LoginPage() {
       setErrorMessage(error.message);
       setLoadingProvider("");
     }
+  }
+
+  async function devSignIn(email) {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password: "password",
+    });
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
+    window.location.assign(searchParams.get("redirect") || "/");
   }
 
   return (
@@ -42,6 +64,20 @@ export default function LoginPage() {
               : "Google로 로그인"}
           </button>
         </div>
+        {DEV_LOGIN && (
+          <div className="mt-4 flex flex-wrap gap-2.5 border-t border-border-default pt-4">
+            {DEV_ACCOUNTS.map((account) => (
+              <button
+                key={account.email}
+                className="min-h-[44px] cursor-pointer rounded-xl border border-border-default px-4 text-sm font-semibold text-text-primary"
+                type="button"
+                onClick={() => devSignIn(account.email)}
+              >
+                로컬 {account.label} 로그인
+              </button>
+            ))}
+          </div>
+        )}
         {errorMessage && (
           <p className="mt-3.5 text-sm leading-normal text-status-error-text">
             {errorMessage}
