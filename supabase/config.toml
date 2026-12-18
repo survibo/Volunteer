@@ -55,7 +55,14 @@ max_client_conn = 100
 enabled = true
 # Specifies an ordered list of schema files that describe your database.
 # Supports glob patterns relative to supabase directory: "./schemas/*.sql"
-schema_paths = []
+schema_paths = [
+  "./schemas/00_setup.sql",
+  "./schemas/10_tables/*.sql",
+  "./schemas/20_functions/*.sql",
+  "./schemas/30_triggers.sql",
+  "./schemas/40_policies.sql",
+  "./schemas/50_grants.sql",
+]
 
 [db.seed]
 # If enabled, seeds the database after migrations during a db reset.

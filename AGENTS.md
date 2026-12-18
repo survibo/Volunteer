@@ -63,8 +63,16 @@ For multi-step tasks, state a brief plan:
 운영 DB에는 회원 실데이터가 있다. 아래 규칙을 반드시 지킨다.
 
 - 운영 DB를 직접 수정하지 않는다. MCP(`.mcp.json`)는 읽기 전용이며 조회·로그·보안 점검에만 쓴다.
-- 스키마의 유일한 기준은 `supabase/migrations/`이다. 기존 마이그레이션 파일은 수정하지 않고, 변경은 `npx supabase migration new <이름>`으로 새 파일을 만든다.
-- 개발과 검증은 로컬 Docker DB에서 한다: `npm run db:start` → 마이그레이션 작성 → `npm run db:reset`으로 처음부터 적용되는지 확인.
+- 스키마는 선언형으로 관리한다. `supabase/schemas/`가 "원하는 최종 상태"이고, `supabase/migrations/`는 거기서 생성한 적용 이력이다. 기존 마이그레이션 파일은 수정하지 않는다.
+- 스키마를 바꾸는 순서: `npm run db:start` → `supabase/schemas/`의 해당 파일 수정 → `npm run db:diff -- <이름>`으로 마이그레이션 생성 → **생성된 SQL을 읽고 검토** → `npm run db:reset` → `npm run test:db`.
+- **함수 실행 권한(`grant/revoke execute`)은 diff가 감지하지 못한다(확인됨).** 함수를 추가하거나 권한을 바꾸면 `50_grants.sql`을 고치는 것과 별개로 같은 문장을 마이그레이션에 직접 쓰고, `permissions.test.sql`의 허용 목록을 갱신한다. 테이블 권한은 diff가 잡는다.
+- diff가 잡지 못하는 것은 `npx supabase migration new <이름>`으로 직접 쓴다: 데이터 변경(insert/update/delete), `storage` 스키마(버킷·정책), 스키마 단위 권한, 기본 권한(default privileges), publication. 컬럼 이름 변경은 diff가 삭제 후 추가로 만들어 데이터를 지우므로 직접 `rename`으로 고쳐 쓴다.
+- 스키마 파일 구성 (필요한 파일만 읽으면 된다):
+  - `00_setup.sql` 확장·enum·기본 권한
+  - `10_tables/` 테이블·제약·인덱스 — `1_members` `2_activities` `3_applications` `4_notifications` `5_push`
+  - `20_functions/` 함수 — `0_access`(권한 판별) `1_members` `3_applications` `4_notifications` `5_push`
+  - `30_triggers.sql` `40_policies.sql`(RLS) `50_grants.sql`(권한)
+- `npm run db:check`는 스키마 파일과 마이그레이션이 같은 DB를 만드는지 확인한다(CI에서도 실행).
 - 운영 반영은 `main` 머지 시 GitHub Actions(`deploy-db.yml`)가 한다. 손으로 `db push` 하지 않는다.
 - 운영 스키마를 바꾸는 변경을 머지하기 전에 `npm run db:backup`을 실행한다(무료 요금제라 자동 백업이 없다).
 - public 스키마에는 기본 권한이 없다. 새 테이블·함수는 마이그레이션에서 필요한 역할에만 명시적으로 `grant` 하고, 테이블은 RLS를 켠다. 클라이언트가 호출하지 않는 함수(트리거, 내부 헬퍼)는 `anon`/`authenticated`에 `execute`를 주지 않는다.

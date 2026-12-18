@@ -43,6 +43,8 @@ jobs:
       - run: npm run db:start
       - name: 권한 테스트 (pgTAP)
         run: supabase test db
+      - name: 스키마 파일과 마이그레이션 일치 확인
+        run: npm run db:check
       - name: Supabase 보안 점검
         run: supabase db advisors --local --type security --fail-on error
       - run: npx playwright install --with-deps chromium
