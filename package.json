@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "dev:local": "vite --mode localdb",
+    "dev:prod": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run src",
