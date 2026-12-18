@@ -15,6 +15,8 @@ concurrency: deploy-db
 
 jobs:
   deploy:
+    # 수동 실행이라도 main 이외의 브랜치는 운영에 반영하지 않는다.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

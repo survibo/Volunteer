@@ -32,10 +32,14 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  const config = await getPushConfig(supabase);
-
   // DB 트리거(invoke_send_push)만 호출할 수 있도록 공유 비밀을 확인한다.
+  // 헤더가 없는 요청은 DB를 조회하기 전에 거절한다.
   const secret = req.headers.get("x-push-secret");
+  if (!secret) {
+    return json({ error: "Unauthorized" }, 401);
+  }
+
+  const config = await getPushConfig(supabase);
   if (!config.send_push_secret || secret !== config.send_push_secret) {
     return json({ error: "Unauthorized" }, 401);
   }

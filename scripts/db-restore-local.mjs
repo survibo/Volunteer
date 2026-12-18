@@ -16,7 +16,8 @@ const psql =
   "docker exec -i -e PGPASSWORD=postgres supabase_db_volunteer psql -h 127.0.0.1 -U supabase_admin -d postgres -q";
 const sql = (text) => execSync(psql, { input: text, stdio: ["pipe", "inherit", "inherit"] });
 
-execSync("npx supabase db reset", { stdio: "inherit" });
+// seed 계정이 실데이터와 충돌(회원번호 등)하지 않도록 seed 없이 초기화한다.
+execSync("npx supabase db reset --no-seed", { stdio: "inherit" });
 
 sql(`
   alter table public.notifications disable trigger trg_notifications_send_push;

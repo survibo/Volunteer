@@ -39,7 +39,8 @@ export default function LoginPage() {
       setErrorMessage(error.message);
       return;
     }
-    window.location.assign(searchParams.get("redirect") || "/");
+    const redirect = searchParams.get("redirect") || "/";
+    window.location.assign(/^\/(?!\/)/.test(redirect) ? redirect : "/");
   }
 
   return (
