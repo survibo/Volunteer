@@ -12,6 +12,7 @@ type NotificationRecord = {
 
 type DeviceToken = {
   id: string;
+  user_id: string;
   endpoint: string | null;
   token: unknown;
 };
@@ -53,28 +54,26 @@ Deno.serve(async (req) => {
     config.vapid_private_key
   );
 
+  // DB 트리거가 한 번의 INSERT에서 만들어진 알림을 묶어서 보낸다.
   const payload = await req.json().catch(() => null);
-  const notificationId = payload?.record?.id;
+  const notifications: NotificationRecord[] = Array.isArray(
+    payload?.notifications
+  )
+    ? payload.notifications.filter(
+        (n: NotificationRecord | null) => n?.id && n?.user_id && n?.title
+      )
+    : [];
 
-  if (!notificationId) {
+  if (notifications.length === 0) {
     return json({ error: "Invalid notification payload" }, 400);
   }
 
-  const { data: notification, error: notificationError } = await supabase
-    .from("notifications")
-    .select("id, user_id, type, title, body, data")
-    .eq("id", notificationId)
-    .single<NotificationRecord>();
-
-  if (notificationError || !notification) {
-    console.error("notification lookup failed", notificationError);
-    return json({ error: "Notification lookup failed" }, 500);
-  }
+  const userIds = [...new Set(notifications.map((n) => n.user_id))];
 
   const { data: tokens, error } = await supabase
     .from("device_tokens")
-    .select("id, endpoint, token")
-    .eq("user_id", notification.user_id)
+    .select("id, user_id, endpoint, token")
+    .in("user_id", userIds)
     .eq("platform", "web");
 
   if (error) {
@@ -82,51 +81,70 @@ Deno.serve(async (req) => {
     return json({ error: "Device token lookup failed" }, 500);
   }
 
-  const body = JSON.stringify({
-    title: notification.title,
-    body: notification.body ?? "",
-    notification_id: notification.id,
-    url: getNotificationLink(notification) ?? "/",
-  });
+  const tokensByUser = new Map<string, DeviceToken[]>();
+  for (const row of (tokens ?? []) as DeviceToken[]) {
+    const list = tokensByUser.get(row.user_id) ?? [];
+    list.push(row);
+    tokensByUser.set(row.user_id, list);
+  }
 
   let sent = 0;
-  let removed = 0;
   let failed = 0;
+  const expiredTokenIds = new Set<string>();
 
   await Promise.all(
-    ((tokens ?? []) as DeviceToken[]).map(async (row) => {
-      const subscription = parseSubscription(row);
-      if (!subscription) {
-        failed += 1;
-        return;
-      }
+    notifications.flatMap((notification) => {
+      const body = JSON.stringify({
+        title: notification.title,
+        body: notification.body ?? "",
+        notification_id: notification.id,
+        url: getNotificationLink(notification) ?? "/",
+      });
 
-      try {
-        await webpush.sendNotification(subscription, body);
-        sent += 1;
-      } catch (err) {
-        const statusCode = getStatusCode(err);
-        if (statusCode === 404 || statusCode === 410) {
-          const { error: deleteError } = await supabase
-            .from("device_tokens")
-            .delete()
-            .eq("id", row.id);
-
-          if (deleteError) {
-            console.error("expired token cleanup failed", deleteError);
-          } else {
-            removed += 1;
-          }
+      return (tokensByUser.get(notification.user_id) ?? []).map(async (row) => {
+        const subscription = parseSubscription(row);
+        if (!subscription) {
+          failed += 1;
           return;
         }
 
-        failed += 1;
-        console.error("push send failed", err);
-      }
+        try {
+          await webpush.sendNotification(subscription, body, {
+            TTL: 60 * 60 * 24,
+            urgency: "high",
+          });
+          sent += 1;
+        } catch (err) {
+          const statusCode = getStatusCode(err);
+          if (statusCode === 404 || statusCode === 410) {
+            expiredTokenIds.add(row.id);
+            return;
+          }
+
+          failed += 1;
+          console.error("push send failed", statusCode, err);
+        }
+      });
     })
   );
 
-  return json({ sent, removed, failed });
+  let removed = 0;
+  if (expiredTokenIds.size > 0) {
+    const { error: deleteError } = await supabase
+      .from("device_tokens")
+      .delete()
+      .in("id", [...expiredTokenIds]);
+
+    if (deleteError) {
+      console.error("expired token cleanup failed", deleteError);
+    } else {
+      removed = expiredTokenIds.size;
+    }
+  }
+
+  const result = { notifications: notifications.length, sent, removed, failed };
+  console.log("push result", JSON.stringify(result));
+  return json(result);
 });
 
 function parseSubscription(row: DeviceToken) {
