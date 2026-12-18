@@ -39,7 +39,8 @@ CREATE TYPE "public"."notification_type" AS ENUM (
     'member_approved',
     'new_member_registered',
     'new_admin_granted',
-    'activity_capacity_full'
+    'activity_capacity_full',
+    'activity_reminder'
 );
 
 

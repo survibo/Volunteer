@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { CheckCheck, Download, Search, X } from "lucide-react";
 import PaginationControls, { PAGE_SIZE } from "../../components/PaginationControls";
 import TopLoadingBar from "../../components/TopLoadingBar";
+import ActivityPushButton from "../../components/ActivityPushButton";
 import {
   getActivityConfig,
   getActivityKind,
@@ -386,14 +387,17 @@ export default function AdminApplicationsPage({ table }) {
           <SummaryItem label="총 신청" value={`${applications.length}명`} />
           <SummaryItem label="수락됨" value={`${acceptedCount}명`} />
         </div>
-        <button
-          className="mt-4 inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-border-default bg-white px-4 text-sm font-semibold text-text-primary hover:bg-surface-subtle"
-          type="button"
-          onClick={() => setExportModalOpen(true)}
-        >
-          <Download size={16} />
-          Excel 추출
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button
+            className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded-lg border border-border-default bg-white px-4 text-sm font-semibold text-text-primary hover:bg-surface-subtle"
+            type="button"
+            onClick={() => setExportModalOpen(true)}
+          >
+            <Download size={16} />
+            Excel 추출
+          </button>
+          <ActivityPushButton kind={kind} activity={activity} />
+        </div>
       </div>
 
       {selectedIds.size > 0 && (

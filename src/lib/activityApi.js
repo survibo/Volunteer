@@ -326,3 +326,25 @@ export async function decideApplications(kind, applicationIds, nextStatus) {
     throwIfError(error)
   }
 }
+
+export async function getActivityPushStatus(kind, activityId) {
+  const { data, error } = await supabase.rpc('get_activity_push_status', {
+    p_kind: kind,
+    p_activity_id: activityId,
+  })
+  throwIfError(error)
+
+  return data
+}
+
+export async function sendActivityPush(kind, activityId, audience, message) {
+  const { data, error } = await supabase.rpc('send_activity_push', {
+    p_kind: kind,
+    p_activity_id: activityId,
+    p_audience: audience,
+    p_message: message,
+  })
+  throwIfError(error)
+
+  return data
+}

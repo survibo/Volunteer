@@ -2,7 +2,7 @@
 -- seed.sql의 테스트 계정(…0a 관리자, …0b 회원, …0c 대기)을 사용한다.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(36);
 
 create function pg_temp.login(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
@@ -22,7 +22,8 @@ select bag_eq(
   $$ select p.proname::text from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute') $$,
   array['approve_member', 'cancel_member_approval', 'cancel_own_education_application',
         'cancel_own_volunteer_application', 'cancel_registration', 'decide_education_application',
-        'decide_volunteer_application', 'grant_admin', 'save_push_subscription', 'set_user_chip', 'set_user_memo',
+        'decide_volunteer_application', 'get_activity_push_status', 'grant_admin', 'save_push_subscription',
+        'send_activity_push', 'set_user_chip', 'set_user_memo',
         'update_own_profile', 'withdraw_current_user'],
   '로그인 사용자가 호출할 수 있는 함수는 허용 목록과 정확히 같다 (새 RPC를 추가하면 이 목록도 고친다)');
 
@@ -68,6 +69,12 @@ select is(
   (select status::text from public.volunteer_applications where user_id = '00000000-0000-0000-0000-00000000000b'),
   'pending', '회원: 자기 신청을 스스로 수락할 수 없다');
 select is((select count(*) from public.application_admin_memos), 0::bigint, '회원: 관리자 메모는 보이지 않는다');
+select throws_ok(
+  $$ select public.send_activity_push('volunteer', '00000000-0000-0000-0000-0000000000a1', 'all', 'x') $$,
+  '42501', null, '회원: 활동 알림을 직접 보낼 수 없다');
+select throws_ok(
+  $$ select public.get_activity_push_status('volunteer', '00000000-0000-0000-0000-0000000000a1') $$,
+  '42501', null, '회원: 알림 발송 현황을 볼 수 없다');
 select is((select count(*) from public.withdrawn_users), 0::bigint, '회원: 탈퇴 회원 목록은 보이지 않는다');
 reset role;
 
@@ -84,7 +91,24 @@ select lives_ok(
   $$ select public.decide_volunteer_application(
        (select id from public.volunteer_applications where user_id = '00000000-0000-0000-0000-00000000000b'), 'accepted') $$,
   '관리자: 신청을 수락할 수 있다');
+
+-- ── 관리자 수동 알림 ─────────────────────────────────────────────────────
+select is(
+  (select jsonb_build_array(s->'audiences'->'accepted'->'total', s->'audiences'->'not_applied'->'total', s->'audiences'->'all'->'total')
+   from public.get_activity_push_status('volunteer', '00000000-0000-0000-0000-0000000000a1') s),
+  '[1, 2, 3]'::jsonb, '수동 알림: 대상별 인원(확정 1, 미신청 2, 전체 3)을 알려준다');
+select is(
+  public.send_activity_push('volunteer', '00000000-0000-0000-0000-0000000000a1', 'accepted', '  내일 9시 집합입니다  '),
+  1, '수동 알림: 참가 확정자에게만 보낸다');
+select throws_ok(
+  $$ select public.send_activity_push('volunteer', '00000000-0000-0000-0000-0000000000a1', 'all', '다시 보냄') $$,
+  'push_cooldown', '수동 알림: 같은 활동에 연달아 보낼 수 없다');
 reset role;
+
+select is(
+  (select array_agg(user_id::text || ':' || body) from public.notifications where type = 'activity_reminder'),
+  array['00000000-0000-0000-0000-00000000000b:내일 9시 집합입니다'],
+  '수동 알림: 대상 회원에게만 알림이 한 건 만들어진다');
 
 select is(
   (select count(*) from public.notifications

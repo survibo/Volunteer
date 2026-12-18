@@ -78,7 +78,7 @@ function ActivityCard({
       }}
     >
       <h3 className="text-lg font-bold text-text-primary">{activity.title}</h3>
-      <div className="mt-3 grid gap-1.5 text-sm text-text-secondary">
+      <div className="mt-3 grid gap-1.5 text-base text-text-secondary">
         <p className="flex flex-wrap items-center gap-2">
           <span>마감: {formatDateTime(activity.application_deadline)}</span>
           <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">

@@ -48,3 +48,18 @@ test('관리자가 회원의 신청을 수락한다', async ({ browser }) => {
   await admin.getByRole('button', { name: '수락', exact: true }).first().click()
   await expect(admin.getByText('수락됨').first()).toBeVisible()
 })
+
+test('관리자가 게시물 알림을 보내면 바로 다시 보낼 수 없다', async ({ page }) => {
+  await login(page, '관리자')
+  await page.goto(`/volunteer/${VOLUNTEER_ID}`)
+
+  await page.getByRole('button', { name: '알림 보내기' }).click()
+  await page.getByRole('radio', { name: /전체 회원/ }).check()
+  await page.getByRole('button', { name: /명에게 보내기/ }).dblclick()
+  await expect(page.getByText(/명에게 알림을 보냈습니다/)).toBeVisible()
+  await page.getByRole('button', { name: '확인' }).click()
+
+  await page.getByRole('button', { name: '알림 보내기' }).click()
+  await expect(page.getByText(/분 뒤에 다시 보낼 수 있습니다/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /명에게 보내기/ })).toBeDisabled()
+})

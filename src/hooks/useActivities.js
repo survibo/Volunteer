@@ -7,11 +7,13 @@ import {
   deleteActivity,
   getActivity,
   getActivityMaybe,
+  getActivityPushStatus,
   getMyApplication,
   listActivities,
   listApplicantCounts,
   listApplications,
   listMyApplications,
+  sendActivityPush,
   updateActivity,
 } from "../lib/activityApi";
 
@@ -148,6 +150,28 @@ export function useDeleteActivity(kind) {
     mutationFn: (id) => deleteActivity(kind, id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities", kind] });
+    },
+  });
+}
+
+export function useActivityPushStatus(kind, activityId) {
+  return useQuery({
+    queryKey: ["activity-push-status", kind, activityId],
+    queryFn: () => getActivityPushStatus(kind, activityId),
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+export function useSendActivityPush(kind, activityId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ audience, message }) =>
+      sendActivityPush(kind, activityId, audience, message),
+    onSettled: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["activity-push-status", kind, activityId],
+      });
     },
   });
 }
