@@ -8,15 +8,15 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:5174',
+    baseURL: 'http://localhost:5175',
     trace: 'retain-on-failure',
     serviceWorkers: 'block',
   },
   projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
   webServer: {
     // 평소 쓰는 개발 서버(5173)와 섞이지 않도록 전용 포트를 쓴다.
-    command: 'npm run dev:local -- --port 5174 --strictPort',
-    url: 'http://localhost:5174',
+    command: 'npm run dev:local -- --port 5175 --strictPort',
+    url: 'http://localhost:5175',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

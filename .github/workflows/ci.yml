@@ -37,6 +37,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 2.101.0
+      - name: 운영과 같은 Postgres 버전 사용
+        run: mkdir -p supabase/.temp && echo "17.6.1.121" > supabase/.temp/postgres-version
       # 마이그레이션이 빈 DB에 처음부터 적용되는지 여기서 검증된다.
       - run: npm run db:start
       - name: 권한 테스트 (pgTAP)
@@ -46,6 +48,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: 화면 테스트 (Playwright)
         run: npx playwright test
+      - name: DB 로그 (실패 시)
+        if: failure()
+        run: docker logs --tail 80 supabase_db_volunteer
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
