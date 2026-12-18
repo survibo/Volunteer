@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router";
 import { MessageCircle } from "lucide-react";
 import NotificationBell from "./NotificationBell";
+import PushPrompt from "./PushPrompt";
 
 const navItems = [
   { to: "/volunteer", label: "봉사" },
@@ -57,6 +58,7 @@ export default function AppFrame({ profile, children }) {
         </div>
       </header>
       <main className="flex-1 overflow-y-auto mx-auto w-full max-w-[1040px] px-4 py-8 md:px-6 md:py-14">
+        {profile && <PushPrompt userId={profile.id} />}
         {children}
       </main>
     </div>

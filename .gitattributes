@@ -1,0 +1,2 @@
+# SQL은 어느 OS에서나 LF로 둔다. 줄바꿈이 섞이면 함수 본문이 달라져 db diff가 없는 변경을 만들어 낸다.
+*.sql text eol=lf

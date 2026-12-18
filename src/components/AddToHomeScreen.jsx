@@ -95,7 +95,8 @@ export default function AddToHomeScreen() {
               <span className="inline-block rounded bg-surface-subtle px-1 text-xs">
                 ⬆️
               </span>
-              을 누르고 <strong>홈화면에 추가</strong>를 선택하세요.
+              을 누르고 <strong>홈화면에 추가</strong>를 선택하세요. 설치하면
+              새 활동과 신청 결과를 알림으로 받을 수 있습니다.
             </p>
           </div>
         ) : (
